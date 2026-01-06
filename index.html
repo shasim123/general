@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Editable Course Calendar</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin:0;
+        padding:0;
+        background: #edf6f9;
+    }
+
+    /* Navigation Bar */
+    .navbar {
+        display: flex;
+        background: #007f5f;
+        color: #fff;
+        padding: 15px;
+        align-items: center;
+    }
+    .navbar h1 {
+        margin: 0;
+        font-size: 24px;
+    }
+
+    .navbar a {
+        color: #fff;
+        text-decoration: none;
+        margin-left: 30px;
+        font-size: 18px;
+        transition: opacity 0.3s;
+    }
+    .navbar a:hover { opacity: 0.7; }
+
+    /* Container */
+    .container {
+        display: flex;
+        flex-direction: row;
+        padding: 20px;
+    }
+
+    .calendar-container {
+        flex: 2;
+        margin-right: 20px;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #90be6d;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    /* Month Tabs */
+    .month-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    .month-tabs button {
+        padding: 8px 15px;
+        border: none;
+        background: #43aa8b;
+        color: #fff;
+        font-size: 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    .month-tabs button.active {
+        background: #007f5f;
+        color: #fff;
+    }
+    .month-tabs button:hover {
+        background: #007f5f;
+        color:#fff;
+    }
+
+    /* Calendar Grid */
+    .calendar {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+        text-align: center;
+    }
+
+    .calendar .day-header {
+        font-weight: bold;
+        border-bottom: 1px solid #ccc;
+        padding-bottom: 5px;
+        color: #023047;
+    }
+
+    .calendar .day {
+        background: #f0f9f0;
+        padding: 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        min-height: 70px;
+        display:flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        font-size:14px;
+        position:relative;
+        transition: background 0.3s;
+    }
+
+    .calendar .day.has-note {
+        background: #d0f0c0;
+        border: 1px solid #a3d977;
+    }
+
+    .calendar .day:hover { background: #b5e48c; }
+
+    /* Small “dot” indicator when note exists */
+    .note-indicator{
+        position:absolute;
+        top:8px;
+        right:8px;
+        width:10px;
+        height:10px;
+        border-radius:50%;
+        background:#007f5f;
+        display:none;
+    }
+    .calendar .day.has-note .note-indicator{ display:block; }
+
+    /* Current day highlight */
+    .calendar .day.current-day {
+        border: 2px solid #d62828;
+        background: #ffe8d6;
+    }
+
+    .details-container {
+        flex: 1;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #90be6d;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        overflow-y: auto;
+        max-height: 85vh;
+    }
+
+    .details-container h2 {
+        margin-top: 0;
+        font-size: 20px;
+        color: #023047;
+    }
+    .details-container p {
+        margin: 8px 0;
+        color: #023047;
+    }
+    .no-details { color: #666; }
+
+    .field-label{
+        font-weight:bold;
+        margin-top:10px;
+        display:block;
+        color:#023047;
+    }
+
+    input[type="text"], textarea{
+        width:100%;
+        padding:10px;
+        border:1px solid #cbd5e1;
+        border-radius:6px;
+        font-size:14px;
+        box-sizing:border-box;
+        margin-top:6px;
+        font-family: Arial, sans-serif;
+    }
+    textarea{ min-height:140px; resize: vertical; }
+
+    .btn-row{
+        display:flex;
+        gap:10px;
+        margin-top:12px;
+        flex-wrap: wrap;
+    }
+    .btn{
+        padding:10px 12px;
+        border:none;
+        border-radius:6px;
+        cursor:pointer;
+        font-weight:bold;
+        font-size:14px;
+    }
+    .btn-save{ background:#007f5f; color:white; }
+    .btn-save:hover{ opacity:.9; }
+
+    .btn-delete{ background:#d62828; color:white; }
+    .btn-delete:hover{ opacity:.9; }
+
+    .btn-export{ background:#023047; color:white; }
+    .btn-export:hover{ opacity:.9; }
+
+    .muted{ color:#666; font-size:13px; }
+
+    /* Responsive */
+    @media (max-width: 1000px) {
+        .container { flex-direction: column; }
+        .calendar-container, .details-container {
+            margin: 0 0 20px 0;
+            max-width: 100%;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="navbar" id="home">
+    <h1>Editable Course Calendar</h1>
+    <a href="#home">Home</a>
+</div>
+
+<div class="container">
+    <div class="calendar-container">
+        <div class="month-tabs">
+            <button class="month-tab-btn" data-month="january">January</button>
+            <button class="month-tab-btn" data-month="february">February</button>
+            <button class="month-tab-btn" data-month="march">March</button>
+            <button class="month-tab-btn" data-month="april">April</button>
+        </div>
+        <div id="calendar"></div>
+        <p class="muted">
+            Notes are saved in your browser on this device (Local Storage).
+            If you use a different computer/browser, it will not sync automatically.
+        </p>
+    </div>
+
+    <div class="details-container">
+        <h2>Details</h2>
+        <div id="details"></div>
+    </div>
+</div>
+
+<script>
+/* =========================
+   Editable calendar notes
+   Stored in browser localStorage
+   ========================= */
+
+function pad(n) { return n < 10 ? '0' + n : n; }
+
+// Choose the term months (edit if needed)
+const months = {
+  january:  { year: 2026, month: 0 },
+  february: { year: 2026, month: 1 },
+  march:    { year: 2026, month: 2 },
+  april:    { year: 2026, month: 3 }
+};
+
+const dayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const calendarDiv = document.getElementById("calendar");
+const detailsDiv = document.getElementById("details");
+const monthButtons = document.querySelectorAll(".month-tab-btn");
+
+// localStorage key (unique so it doesn't conflict with other calendars)
+const STORAGE_KEY = "editable_calendar_notes_v1";
+
+// Load saved notes
+let notesData = {};
+try {
+  notesData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+} catch(e) {
+  notesData = {};
+}
+
+// Current date highlight (only if in Jan–Apr 2026)
+const today = new Date();
+const currentYear = today.getFullYear();
+const currentMonthNum = today.getMonth();
+const currentDateNum = today.getDate();
+const localYMD = `${currentYear}-${pad(currentMonthNum+1)}-${pad(currentDateNum)}`;
+
+let highlightYMD = null;
+let currentMonthKey = "january";
+
+if (currentYear === 2026 && currentMonthNum >= 0 && currentMonthNum <= 3) {
+  const monthKeys = ["january", "february", "march", "april"];
+  currentMonthKey = monthKeys[currentMonthNum];
+  highlightYMD = localYMD;
+}
+
+// Render calendar
+function renderCalendar(monthKey) {
+  calendarDiv.innerHTML = "";
+
+  monthButtons.forEach(b => b.classList.remove("active"));
+  document.querySelector(`.month-tab-btn[data-month="${monthKey}"]`).classList.add("active");
+
+  const { year, month } = months[monthKey];
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startDay = firstDay.getDay();
+  const totalDays = lastDay.getDate();
+
+  // Headers
+  const headers = document.createElement("div");
+  headers.className = "calendar";
+  dayNames.forEach(d => {
+    const h = document.createElement("div");
+    h.className = "day-header";
+    h.textContent = d;
+    headers.appendChild(h);
+  });
+  calendarDiv.appendChild(headers);
+
+  // Dates
+  const dates = document.createElement("div");
+  dates.className = "calendar";
+
+  for (let i = 0; i < startDay; i++) {
+    const emptyCell = document.createElement("div");
+    emptyCell.className = "day";
+    emptyCell.style.visibility = "hidden";
+    dates.appendChild(emptyCell);
+  }
+
+  for (let d = 1; d <= totalDays; d++) {
+    const cellYMD = `${year}-${pad(month+1)}-${pad(d)}`;
+    const dayCell = document.createElement("div");
+    dayCell.className = "day";
+
+    // Mark days that have a saved note
+    if (notesData[cellYMD] && hasAnyContent(notesData[cellYMD])) {
+      dayCell.classList.add("has-note");
+    }
+
+    if (highlightYMD === cellYMD) {
+      dayCell.classList.add("current-day");
+    }
+
+    dayCell.innerHTML = `
+      <span>${d}</span>
+      <div class="note-indicator" title="Has saved note"></div>
+    `;
+    dayCell.addEventListener("click", () => showEditor(cellYMD));
+    dates.appendChild(dayCell);
+  }
+
+  calendarDiv.appendChild(dates);
+}
+
+// Check if note has any content
+function hasAnyContent(note) {
+  if (!note) return false;
+  const t = (note.title || "").trim();
+  const b = (note.body || "").trim();
+  return t.length > 0 || b.length > 0;
+}
+
+// Show editor for selected date
+function showEditor(ymd) {
+  const note = notesData[ymd] || { title: "", body: "" };
+  const isToday = (ymd === highlightYMD) ? "<span style='color:#d62828; font-weight:bold;'>Today</span><br>" : "";
+
+  detailsDiv.innerHTML = `
+    ${isToday}
+    <h3>${ymd}</h3>
+
+    <label class="field-label">Title (optional)</label>
+    <input id="noteTitle" type="text" placeholder="e.g., Ch. 1: Intro; Homework due" value="${escapeHtml(note.title)}"/>
+
+    <label class="field-label">Notes (what to do this day / this week)</label>
+    <textarea id="noteBody" placeholder="Type anything you want here...">${escapeHtml(note.body)}</textarea>
+
+    <div class="btn-row">
+      <button class="btn btn-save" id="saveBtn">Save</button>
+      <button class="btn btn-delete" id="deleteBtn">Delete</button>
+      <button class="btn btn-export" id="exportBtn">Export all notes (JSON)</button>
+    </div>
+
+    <p class="muted">
+      Saved notes stay on this browser/device. Use “Export” as a backup.
+    </p>
+  `;
+
+  document.getElementById("saveBtn").addEventListener("click", () => saveNote(ymd));
+  document.getElementById("deleteBtn").addEventListener("click", () => deleteNote(ymd));
+  document.getElementById("exportBtn").addEventListener("click", exportNotes);
+}
+
+// Save note
+function saveNote(ymd) {
+  const title = document.getElementById("noteTitle").value || "";
+  const body = document.getElementById("noteBody").value || "";
+
+  notesData[ymd] = { title, body };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(notesData));
+
+  // Re-render to show "has note" marker
+  renderCalendar(getCurrentMonthKeyFromYMD(ymd));
+  detailsDiv.innerHTML = `<p><strong>Saved.</strong> Click another date to continue.</p>`;
+}
+
+// Delete note
+function deleteNote(ymd) {
+  if (!confirm("Delete this note?")) return;
+  delete notesData[ymd];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(notesData));
+
+  renderCalendar(getCurrentMonthKeyFromYMD(ymd));
+  detailsDiv.innerHTML = "<p class='no-details'>Note deleted. Select a date to add new details.</p>";
+}
+
+// Export notes as JSON file
+function exportNotes() {
+  const dataStr = JSON.stringify(notesData, null, 2);
+  const blob = new Blob([dataStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "calendar-notes-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// Determine month tab key from ymd
+function getCurrentMonthKeyFromYMD(ymd) {
+  const [y, m] = ymd.split("-").map(x => parseInt(x,10));
+  const monthIndex = m - 1;
+  if (y === 2026 && monthIndex >= 0 && monthIndex <= 3) {
+    return ["january","february","march","april"][monthIndex];
+  }
+  return currentMonthKey;
+}
+
+// Escape HTML so saved notes display safely
+function escapeHtml(str){
+  return String(str || "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+// Initial render
+renderCalendar(currentMonthKey);
+detailsDiv.innerHTML = "<p class='no-details'>Select a date to add or edit notes.</p>";
+
+// Month tab switching
+monthButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    renderCalendar(btn.dataset.month);
+    detailsDiv.innerHTML = "<p class='no-details'>Select a date to add or edit notes.</p>";
+  });
+});
+</script>
+
+</body>
+</html>

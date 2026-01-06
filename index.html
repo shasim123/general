@@ -220,13 +220,19 @@
      You can delete, rewrite, or paste any HTML code here.
      This will NOT affect your calendar functionality.
 -->
-<div style="padding: 18px 20px; background: #ffffff; border-bottom: 2px solid #90be6d;">
-    <!-- Example text (edit or delete this anytime) -->
-    <p style="margin: 0; color: #023047;">
-        You can write announcements, instructions, links, or paste other code here.
-    </p>
+<!-- ===== Editable Section (click to edit + saves in browser) ===== -->
+<div id="customEditableSection" style="padding: 18px 20px; background: #ffffff; border-bottom: 2px solid #90be6d;">
+  <div
+    id="customContent"
+    contenteditable="true"
+    style="min-height:60px; color:#023047; outline:none; padding:10px; border:1px dashed #cbd5e1; border-radius:8px; background:#ffffff;"
+  ></div>
+
+  <p class="muted" style="margin-top:10px;">
+    Click in the box above to edit. This saves automatically in your browser (this device only).
+  </p>
 </div>
-<!-- ================================================================== -->
+<!-- ============================================================ -->
 
 <div class="container">
     <div class="calendar-container">
